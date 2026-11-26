@@ -667,26 +667,12 @@
     <!-- Folio cover: close to sleep, open to wake                          -->
     <!-- ================================================================== -->
 
-    <!-- Paired with configs/device_state_configuration.xml, which defines
-         state 0 = OPENED and state 1 = CLOSED from the BU52053NVX hall sensor.
-         That file carries the evidence for the mapping and the polarity.
-
-         Both these arrays AND the PROPERTY_POWER_CONFIGURATION_TRIGGER_*
-         properties in the XML are required, because LogicalDisplayMapper
-         branches on a feature flag and reads a different one on each side:
-         shouldDeviceBeWoken / shouldDeviceBePutToSleep (:642-700) use the
-         properties when mDeviceStateManagerFlags.deviceStatePropertyMigration()
-         is on and these arrays when it is not. Setting only one half works
-         until the flag flips.
-
-         AOSP's defaults are both empty (core/res/res/values/config.xml:731,740),
-         which is why the folio does nothing today. -->
-    <integer-array name="config_deviceStatesOnWhichToWakeUp">
-        <item>0</item>
-    </integer-array>
-    <integer-array name="config_deviceStatesOnWhichToSleep">
-        <item>1</item>
-    </integer-array>
+    <!-- The sensor DSP owns the cover switch, so a device-specific service
+         delivers its transitions to WindowManagerPolicy's normal lid path. -->
+    <string-array name="config_deviceSpecificSystemServices" translatable="false">
+        <item>org.lineageos.malbec.LidService</item>
+    </string-array>
+    <bool name="config_lidControlsSleep">true</bool>
 
     <!-- ================================================================== -->
     <!-- NEW: PinnerService                                                 -->
