@@ -7,6 +7,6 @@ PRODUCT_MAKEFILES := \
     $(LOCAL_DIR)/lineage_malbec.mk
 
 COMMON_LUNCH_CHOICES := \
-    lineage_malbec-bp4a-user \
-    lineage_malbec-bp4a-userdebug \
-    lineage_malbec-bp4a-eng
+    lineage_malbec-cp2a-user \
+    lineage_malbec-cp2a-userdebug \
+    lineage_malbec-cp2a-eng

@@ -442,6 +442,13 @@ blob_fixups: blob_fixups_user_type = {
             r'(?m)^import /vendor/etc/init/hw/init\.qcom\.factory\.rc\n',
             '',
         )
+        # Restore the Lenovo USB identity overlay import that this tree adds by
+        # hand. It must stay before init.qcom.usb.rc so the VID/PID writes run
+        # before the generic script binds UDC.
+        .regex_replace(
+            r'(?m)^(import /vendor/etc/init/hw/init\.qcom\.usb\.rc\n)',
+            r'import /vendor/etc/init/hw/init.malbec.usb.rc\n\1',
+        )
         # mlid, disabled because its binary is no longer extracted.
         #
         # ⚠️ This one is not the same shape as the `user root` list above and is
@@ -887,19 +894,22 @@ blob_fixups: blob_fixups_user_type = {
     #     1887  thermal-engine-v2 -c /vendor/etc/thermal-engine-malbec-normal.conf
     #     4890  thermal-engine-v2                       <- no config at all
     #
-    # Turning `restart` into `stop` reproduces stock's end state exactly, and is
-    # deliberately preferred over marking thermal-engine `disabled`:
-    #   - `disabled` would not help by itself, because an explicit `restart`
-    #     starts a disabled service anyway.
-    #   - thermal-engine is the service that DECLARES the four
-    #     /dev/socket/thermal-* sockets the thermal HAL talks over, and init
-    #     creates those in Service::Start(). Never starting it would mean the
-    #     sockets are never created. Letting it start, then stopping it, leaves
-    #     the sockets in place -- which is precisely what stock does.
+    # The AIDL thermal HAL needs the socket-declaring thermal-engine to stay up;
+    # thermal-switch-engine declares no `socket` directives. Keep thermal-engine
+    # running with the v2 config, and stop thermal-switch-engine whenever the
+    # property changes so only one daemon remains. The old restart->stop fixup is
+    # superseded: it left the HAL without a listener.
     ('vendor/etc/init/init_thermal-engine-v2.rc',): blob_fixup()
         .regex_replace(
-            r'(?m)^(on property:sys\.boot_completed=1\n)\s*restart thermal-engine\n',
-            r'\1\tstop thermal-engine\n',
+            r'(?m)^(service thermal-engine /vendor/bin/thermal-engine-v2)[ \t]*\n',
+            r'\1 -c /vendor/etc/thermal-engine-malbec-${vendor.thermal.mode}.conf\n',
+        )
+        .regex_replace(
+            r'(?m)^(on property:sys\.boot_completed=1\n)[ \t]*restart thermal-engine\n',
+            r'\1    restart thermal-engine\n\n'
+            r'on property:vendor.thermal.mode=*\n'
+            r'    stop thermal-switch-engine\n'
+            r'    restart thermal-engine\n',
         ),
 
     # Same class, found by running host_init_verifier over all 134 shipped .rc

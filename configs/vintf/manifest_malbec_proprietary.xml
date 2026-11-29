@@ -58,11 +58,11 @@
         <version>2</version>
         <fqname>IPALEventNotifier/default</fqname>
     </hal>
-    <hal format="aidl">
+    <!-- <hal format="aidl">
         <name>vendor.qti.hardware.ListenSoundModelAidl</name>
         <version>1</version>
         <fqname>IListenSoundModel/default</fqname>
-    </hal>
+    </hal> -->
     <hal format="native">
         <name>mapper</name>
         <version>5.0</version>

@@ -131,14 +131,15 @@ PRODUCT_PACKAGES += \
 # QTI HALs built from source rather than carried as blobs, matching onyx.
 # The sources are in this tree (hardware/qcom-caf, vendor/qcom/opensource), so
 # the stock binaries would only shadow them — and being compiled against an
-# older AIDL version, the resulting module ends up depending on two versions of
-# the same interface at once, which Soong rejects:
+# older AIDL version, the resulting module can depend on an incompatible
+# version of the same interface, which Soong may reject:
 #
 #   android.hardware.health-service.qti: depends on multiple versions of the
 #   same aidl_interface: android.hardware.health-V3-ndk-source,
 #   android.hardware.health-V4-ndk-source
 #
-# proprietary-files.txt excludes all of them.
+# proprietary-files.txt excludes these HAL binaries.
+#
 # ⚠️ This list was once missing more than half its entries, and the way it went
 # missing is subtle enough to be worth writing down. The classifier that
 # generates proprietary-files.txt had a rule: "the module name is defined in an
@@ -152,27 +153,20 @@ PRODUCT_PACKAGES += \
 # work/scripts/24-blob-reconcile.py now does the reverse reconciliation (present
 # in stock, absent from the image = a gap), so this class cannot go silently
 # missing again.
-# ⚠️ android.hardware.thermal-service.qti WAS in this list and is now a BLOB.
-# It is the one QTI HAL where "the source is in the tree, so build it" is
-# provably the wrong answer for this board, and the reason generalises to every
-# other entry here: these HALs carry a per-SoC table written against Qualcomm's
-# REFERENCE board, and Lenovo's board is not it.
 #
-# thermalConfig.cpp:2487-2500 maps SKIN for soc_id 694 to thermal zone
-# `sys-therm-3`, which this board does not populate — so the source build ships
-# with NO skin temperature, which takes PowerManager.getThermalHeadroom(),
-# HardwarePropertiesManager's skin reading and every skin-driven
-# THERMAL_STATUS_* with it. Stock's blob maps SKIN to `quiet-therm`, which
-# exists. Full derivation, the same-instant measurement that identifies the
-# zone, the ABI analysis and the on-device proof are on the entry in
-# proprietary-files.txt.
+# Thermal HAL uses the Lenovo prebuilt. vendor/lenovo/malbec/Android.bp defines
+# android.hardware.thermal-service.qti with prefer: true, so it shadows the
+# same-named source module in hardware/qcom-caf/thermal. The prebuilt depends on
+# android.hardware.thermal-V2-ndk, which is installed below. The source HAL's
+# SKIN mapping limitation therefore does not apply to this build.
 #
-# The other five stay on source. Checked so far: the USB HAL's `dumpsys usb`
-# port_manager block is field-for-field identical to stock's, so its table is
-# right for this board. health / usb.gadget / qspa are unverified — if one of
-# them turns out to have the same shape, the answer is the same one.
+# The other HALs in this list are not all equally validated. The USB HAL's
+# dumpsys usb port_manager block was verified to be field-for-field identical
+# to stock. Health, USB gadget and QSPA still require runtime validation.
 PRODUCT_PACKAGES += \
     android.hardware.health-service.qti \
+    android.hardware.thermal-service.qti \
+    android.hardware.thermal-V2-ndk.vendor \
     android.hardware.usb-service.qti \
     android.hardware.usb.gadget-service.qti \
     audiohalservice.qti \
@@ -571,8 +565,7 @@ PRODUCT_PACKAGES += \
 # only the comments differ, so either would do — taking the source one avoids the
 # name collision.
 PRODUCT_PACKAGES += \
-    manifest_audiocorehal_default.xml \
-    audioeffectservice_qti.xml
+    manifest_audiocorehal_default.xml
 
 # libaudioeffecthal.qti is built from source rather than extracted, and this is
 # a deliberate exception to the "audio implementation libraries are blobs" rule
@@ -593,7 +586,7 @@ PRODUCT_PACKAGES += \
 # The source build is compiled against the v11 header, so it reserves the right
 # size and the bug cannot occur.
 PRODUCT_PACKAGES += \
-    libaudioeffecthal.qti
+    libaudioeffecthal.qti \
 
 # IPA (data-path acceleration)
 #
@@ -733,9 +726,7 @@ PRODUCT_PACKAGES += \
     qti-audio-types-aidl-V1-ndk.vendor
 
 PRODUCT_PACKAGES += \
-    manifest_audiocorehal_default.xml \
-    audioeffectservice_qti.xml \
-    libaudioeffecthal.qti
+    manifest_audiocorehal_default.xml
 
 AUDIO_HAL_DIR := hardware/qcom-caf/sm8750/audio/primary-hal
 
@@ -1391,7 +1382,16 @@ PRODUCT_PACKAGES += \
 # filters to nothing and gets no root, which is the correct default.
 ifneq (,$(filter 0 1 true,$(MALBEC_BRINGUP)))
 PRODUCT_SYSTEM_PROPERTIES += \
-    service.adb.root=1
+    service.adb.root=1 \
+    ro.adb.secure=0
+
+# Bring-up only: install the local ADB public key through the platform
+# mechanism. The file is intentionally untracked, so skip it when absent.
+# MALBEC_BRINGUP=2 never sets this; the platform also purges PRODUCT_ADB_KEYS
+# on user builds (build/make/core/product_config.mk).
+ifneq (,$(wildcard $(LOCAL_PATH)/rootdir/system/etc/security/adb_keys))
+PRODUCT_ADB_KEYS := $(LOCAL_PATH)/rootdir/system/etc/security/adb_keys
+endif
 endif
 
 # Audio configs (ported from hirero-exists PixelOS-A17)
@@ -1401,4 +1401,15 @@ endif
 PRODUCT_COPY_FILES += \
     $(AUDIO_HAL_DIR)/configs/sun/quasar_config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_tuna/quasar_config.xml
 
+# Open-source USB init script, plus the Lenovo VID/PID overlay. init.qcom.rc
+# imports init.malbec.usb.rc before init.qcom.usb.rc so the IDs are written
+# before the generic script binds UDC.
+PRODUCT_COPY_FILES += \
+    vendor/qcom/opensource/usb/etc/init.qcom.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.qcom.usb.rc \
+    $(LOCAL_PATH)/configs/init/init.malbec.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.malbec.usb.rc
 
+# vendor_audio_interfaces.xml must be in /vendor/etc/ — that is what
+# audio_get_configuration_paths() returns for parseInterfaces(), NOT /vendor/etc/audio/.
+# Mirrors hirero_device/device.mk:92.
+PRODUCT_COPY_FILES += \
+    $(AUDIO_HAL_DIR)/configs/sun/vendor_audio_interfaces.xml:${TARGET_COPY_OUT_VENDOR}/etc/vendor_audio_interfaces.xml

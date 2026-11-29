@@ -45,6 +45,8 @@ DEVICE_PATH := device/lenovo/malbec
 # work/scripts/30-dup-installs.py, whose baseline must contain exactly the two
 # targets above, both as stock PRODUCT_COPY_FILES winners.
 BUILD_BROKEN_DUP_RULES := true
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+BUILD_BROKEN_PREBUILT_ELF_FILES := true
 
 # A/B
 AB_OTA_UPDATER := true
