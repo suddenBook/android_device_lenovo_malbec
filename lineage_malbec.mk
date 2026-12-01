@@ -45,6 +45,11 @@ ifneq (,$(filter 0 1 true,$(MALBEC_BRINGUP)))
 WITH_ADB_INSECURE := true
 endif
 
+# crDroid 13 makes its face unlock opt-in (vendor/lineage/config/crdroid.mk). The
+# front camera supports it; verified working on TB376FC. Must be set before the
+# common_*.mk inherit below, like WITH_ADB_INSECURE above.
+TARGET_FACE_UNLOCK_SUPPORTED := true
+
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 
