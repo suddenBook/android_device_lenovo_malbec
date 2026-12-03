@@ -1,0 +1,6 @@
+# Allow recovery's init.recovery.qcom.rc to enable ueventd's firmware sysfs
+# fallback so nvt_touch.ko can load *_novatek_ts_fw.bin in recovery.
+recovery_only(`
+    allow init proc_firmware_config:dir search;
+    allow init proc_firmware_config:file w_file_perms;
+')

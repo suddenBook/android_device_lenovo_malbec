@@ -734,6 +734,10 @@ TARGET_VENDOR_PROP += $(DEVICE_PATH)/properties/vendor.prop
 BOARD_EXCLUDE_KERNEL_FROM_RECOVERY_IMAGE := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.qcom
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
+# Display scans out native landscape (3504x2190) unrotated, while
+# NVTCapacitiveTouchScreen reports portrait axes (X: 0..21900, Y: 0..35040)
+# with landscape top-left at (X≈21900, Y≈0), which maps to (0, 0) under RIGHT.
+TARGET_RECOVERY_DEFAULT_TOUCH_ROTATION := ROTATION_RIGHT
 
 # ⚠️ TARGET_RECOVERY_DEFAULT_ROTATION is deliberately NOT set, and the reasoning
 # for setting it is good enough that it needs writing down as refuted.
