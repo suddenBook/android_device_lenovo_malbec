@@ -38,20 +38,18 @@ on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
 
-# Deliberately NOT carried over from stock (onyx keeps them; we do not):
-#
-#   on early-init
-#       insmod /vendor/lib/modules/{q6_pdr,q6_notifier,snd_event,gpr,
-#                                   spf_core,adsp_loader}_dlkm.ko
-#   on fs
-#       mount_all /vendor/etc/charger_fw_fstab.qti --early
-#       write /sys/class/remoteproc/remoteproc1/state start
-#       write /sys/kernel/boot_adsp/boot 1
-#       wait /sys/class/power_supply/battery
-#
-# Those exist to bring up the ADSP so stock recovery can play the charging
-# animation. This build ships AOSP recovery, which has no such animation, and
-# BOARD_RECOVERY_KERNEL_MODULES is intentionally unset (the stock recovery
-# ramdisk carries no lib/ either), so every one of those insmods would fail on
-# a path that is not there. Leaving them in would only add boot noise to the
-# one log we most need to be readable when something goes wrong.
+    # Mount modem at /firmware (matching recovery's default ueventd.rc
+    # firmware_directories) and start ADSP before ScreenRecoveryUI starts:
+    # qti_battery_charger gets battery state from ADSP over pmic_glink, and
+    # without ADSP running /sys/class/power_supply/battery never appears so
+    # recovery permanently reports 100% after its 5 s startup wait.
+    # Stock's six audio dlkm insmods (q6_*/gpr/spf_core/adsp_loader) are not
+    # needed: qcom_q6v5_pas is already in vendor_boot and boots ADSP directly.
+    mkdir /firmware
+    mount vfat /dev/block/bootdevice/by-name/modem${ro.boot.slot_suffix} /firmware ro wait shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
+    write /sys/devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc0/state start
+    write /sys/devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc1/state start
+    write /sys/devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc2/state start
+    write /sys/devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc3/state start
+    wait /sys/class/power_supply/battery

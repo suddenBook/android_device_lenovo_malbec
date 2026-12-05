@@ -232,3 +232,14 @@ genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:3/blo
 genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:3/block/sde/queue/read_ahead_kb   u:object_r:vendor_sysfs_sd:s0
 genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:4/block/sdd/queue/rq_affinity    u:object_r:vendor_sysfs_sd:s0
 genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:4/block/sdd/queue/read_ahead_kb   u:object_r:vendor_sysfs_sd:s0
+
+# ADSP remoteproc state node, written by init.recovery.qcom.rc in recovery so
+# qti_battery_charger can register /sys/class/power_supply/battery. Plain sysfs
+# writes from init are neverallow'd (system/sepolicy/private/init.te), and
+# device/qcom/sepolicy_vndr/sm8750 only labels mss's state node. Covering
+# remoteproc0..3 matches QTI's parrot/genfs_contexts pattern in case probe
+# order varies across boots.
+genfscon sysfs /devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc0/state u:object_r:vendor_sysfs_rproc_state:s0
+genfscon sysfs /devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc1/state u:object_r:vendor_sysfs_rproc_state:s0
+genfscon sysfs /devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc2/state u:object_r:vendor_sysfs_rproc_state:s0
+genfscon sysfs /devices/platform/soc/3000000.remoteproc-adsp/remoteproc/remoteproc3/state u:object_r:vendor_sysfs_rproc_state:s0
