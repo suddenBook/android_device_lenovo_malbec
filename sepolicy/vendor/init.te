@@ -1,6 +1,8 @@
 # Allow recovery's init.recovery.qcom.rc to enable ueventd's firmware sysfs
-# fallback and start the ADSP remoteproc so qti_battery_charger registers
-# /sys/class/power_supply/battery.
+# fallback. Two recovery consumers:
+#   * ADSP remoteproc + qti_battery_charger: start ADSP so
+#     /sys/class/power_supply/battery appears;
+#   * nvt_touch.ko: load *_novatek_ts_fw.bin for the touchscreen.
 recovery_only(`
     allow init proc_firmware_config:dir search;
     allow init proc_firmware_config:file w_file_perms;

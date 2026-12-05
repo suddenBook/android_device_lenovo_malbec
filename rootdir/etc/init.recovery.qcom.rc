@@ -24,6 +24,9 @@
 on init
     write /sys/class/backlight/panel0-backlight/brightness 200
     setprop sys.usb.configfs 1
+    # Enable ueventd's sysfs firmware fallback so nvt_touch.ko can load
+    # *_novatek_ts_fw.bin (staged in /vendor/firmware/) ~5 s after probe.
+    write /proc/sys/kernel/firmware_config/force_sysfs_fallback 1
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}

@@ -1004,6 +1004,12 @@ PRODUCT_PACKAGES += \
     init.malbec.rc \
     init.recovery.qcom.rc
 
+# Novatek touchscreen firmware for recovery. Recovery does not mount /vendor,
+# and nvt_touch.ko loads its RAM firmware ~5 s after probe via request_firmware.
+PRODUCT_COPY_FILES += \
+    vendor/lenovo/malbec/proprietary/vendor/firmware/boe_novatek_ts_fw.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/boe_novatek_ts_fw.bin \
+    vendor/lenovo/malbec/proprietary/vendor/firmware/csot_novatek_ts_fw.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/csot_novatek_ts_fw.bin
+
 # ★ Recovery graphics: the QTI backend, because the generic one does not work on
 # this panel. OPEN-ISSUES #15 predicted this risk and left it untested; flash 1
 # of session 22 confirmed it — recovery renders a plain GREY SCREEN.
