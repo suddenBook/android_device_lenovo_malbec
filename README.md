@@ -1,5 +1,9 @@
 # Device tree for Lenovo Idea Tab Pro Gen 2 (malbec)
 
+<p align="center">
+  <img src="docs/malbec.png" alt="Lenovo Idea Tab Pro Gen 2 in Luna Grey" width="480">
+</p>
+
 The Lenovo Idea Tab Pro Gen 2 (marketed as *Lenovo Tab K13* in some regions) is a
 tablet released in 2026. `malbec` is Lenovo's internal codename for the device;
 `TB390FU` is the Wi-Fi-only model number.
@@ -65,15 +69,13 @@ malbec/
 
 | repo | path in tree |
 |---|---|
-| [`android_device_lenovo_malbec`](https://github.com/suddenBook/android_device_lenovo_malbec) | `device/lenovo/malbec` |
-| [`android_device_lenovo_malbec-kernel`](https://github.com/suddenBook/android_device_lenovo_malbec-kernel) | `device/lenovo/malbec-kernel` |
-| [`android_packages_apps_Launcher3`](https://github.com/suddenBook/android_packages_apps_Launcher3) | `packages/apps/Launcher3` |
-| [`proprietary_vendor_lenovo_malbec`](https://github.com/suddenBook/proprietary_vendor_lenovo_malbec) | `vendor/lenovo/malbec` |
-| [MindTheGapps `vendor_gapps`](https://gitlab.com/MindTheGapps/vendor_gapps) | `vendor/gapps` |
+| [`android_device_lenovo_malbec`](https://github.com/tank0412/android_device_lenovo_malbec) | `device/lenovo/malbec` |
+| [`android_device_lenovo_malbec-kernel`](https://github.com/tank0412/android_device_lenovo_malbec-kernel) | `device/lenovo/malbec-kernel` |
+| [`proprietary_vendor_lenovo_malbec`](https://github.com/tank0412/proprietary_vendor_lenovo_malbec) | `vendor/lenovo/malbec` |
 
-The four suddenBook repositories track **`lineage-23.2`**; MindTheGapps tracks
-its Android 16 **`baklava`** branch. These are moving revisions, so archive the
-resolved SHAs from a release build when byte-for-byte source selection matters.
+The table links to upstream device-tree and related repositories. The active
+`malbec.xml` manifest pins the device, kernel and vendor projects to
+`crDroid-17.0`. Google Apps are installed separately using NikGapps.
 
 ## ⚠️ `breakfast malbec` cannot fetch these repos. Use the local manifest.
 
@@ -106,36 +108,41 @@ cp device/lenovo/malbec/malbec.xml .repo/local_manifests/malbec.xml
 repo sync
 ```
 
-`lineage.dependencies` is retained as dependency intent, not as a working
-bootstrap file. Its repository values include `suddenBook/`; even after a move
-to LineageOS those prefixes would need to be removed.
+`lineage.dependencies` is retained for reference only. It is not consumed by
+the current port's local-manifest workflow.
 
-⚠️ **It lists the two external device dependencies (kernel and proprietary
-vendor) plus `vendor/gapps`.** The current device repository is already the
-checkout containing this file and therefore is not its own dependency.
-`frameworks/base` and `packages/apps/Settings` intentionally come from the
-official LineageOS manifest. Launcher3 is the sole upstream source fork and is
-selected only by `malbec.xml`; it is not a roomservice dependency. A missing
-`vendor/gapps` can still build **green** and ship a device with no Play Services
-(HANDOFF fact 5), which is why that otherwise non-device dependency remains
-explicit.
+The active `malbec.xml` fetches the device, kernel and proprietary vendor
+repositories from `tank0412` at revision `crDroid-17.0`. It does not fetch
+Google Apps. `lineage.dependencies` still contains an obsolete
+`MindTheGapps/vendor_gapps` entry; it is not used by the local-manifest
+workflow.
 
-The file is JSON and cannot carry a comment, which is why this paragraph is
-here — and it is also why `malbec.xml` remains the only thing that actually
-works. Nothing consumes `lineage.dependencies` in this port; keeping it complete
-costs nothing and stops a reader diffing it against `malbec.xml` and finding an
-unexplained discrepancy.
+`lineage.dependencies` is retained for reference only. It is not consumed by
+the current port's local-manifest workflow. Use `malbec.xml` to fetch the
+actual device, kernel and vendor repositories.
 
-## ⚠️ Then, before the first build
+## Installing Google Apps
+
+The ROM is built without bundled GApps. Google Apps are installed separately
+from recovery using `NikGapps-basic-arm64-17-20261119-signed.zip`.
+
+On TB390FU, OrangeFox could report a successful NikGapps installation while
+Android still could not see the installed APKs. The tested workaround was to
+flash the matching build's `vbmeta` and `vbmeta_system` images:
 
 ```bash
-cd vendor/gapps && git lfs install --local && git lfs pull
+fastboot --disable-verity flash vbmeta vbmeta.img
+fastboot --disable-verity flash vbmeta_system vbmeta_system.img
+fastboot reboot
 ```
 
-MindTheGapps carries GmsCore and Velvet through LFS. Unsmudged GApps pointers
-can produce a green image without Play Services. `git lfs pull` **on its own is
-not enough**: it prints *"Skipping
-object checkout, Git LFS is not installed for this repository"* and exits **0**.
+Run these commands from the bootloader/fastboot interface. Use the images
+from the same ROM build installed on the device. The bootloader must be
+unlocked.
+
+After reboot, Android could see and use Google Play Store and Google Play
+services. Google Contacts, Google Dialer and Google Messages were also
+confirmed present.
 
 ## Building
 
@@ -210,7 +217,7 @@ every LineageOS feature flag falls back to its default. The authority is
 The device ships an unmodified Google GKI kernel; all hardware support arrives as
 loadable modules, so nothing is built from kernel source. The prebuilt kernel
 image, the stock `dtbo` and the three module sets live in
-[`android_device_lenovo_malbec-kernel`](https://github.com/suddenBook/android_device_lenovo_malbec-kernel).
+[`android_device_lenovo_malbec-kernel`](https://github.com/tank0412/android_device_lenovo_malbec-kernel).
 
 Every partition in `AB_OTA_PARTITIONS` is rebuilt, `vendor`, `vendor_dlkm` and
 `odm` included — they are reassembled from extracted blobs rather than reused as
