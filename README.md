@@ -127,22 +127,16 @@ The ROM is built without bundled GApps. Google Apps are installed separately
 from recovery using `NikGapps-basic-arm64-17-20261119-signed.zip`.
 
 On TB390FU, OrangeFox could report a successful NikGapps installation while
-Android still could not see the installed APKs. The tested workaround was to
-flash the matching build's `vbmeta` and `vbmeta_system` images:
+Android still could not see the installed APKs. This was caused by AVB
+verification and dm-verity on the partitions modified by NikGapps.
 
-```bash
-fastboot --disable-verity flash vbmeta vbmeta.img
-fastboot --disable-verity flash vbmeta_system vbmeta_system.img
-fastboot reboot
-```
+The device tree configures both `vbmeta` and `vbmeta_system` with AVB flags
+`3` (`HASHTREE_DISABLED` | `VERIFICATION_DISABLED`). These flags are
+embedded in the generated images and included in ROM OTA updates.
 
-Run these commands from the bootloader/fastboot interface. Use the images
-from the same ROM build installed on the device. The bootloader must be
-unlocked.
+**No manual Fastboot patching of `vbmeta` or `vbmeta_system` is required.**
 
-After reboot, Android could see and use Google Play Store and Google Play
-services. Google Contacts, Google Dialer and Google Messages were also
-confirmed present.
+Install the ROM and NikGapps from recovery, then reboot into Android.
 
 ## Building
 

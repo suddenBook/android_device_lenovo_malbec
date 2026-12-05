@@ -881,68 +881,24 @@ VENDOR_SECURITY_PATCH := 2026-05-05
 
 # Verified Boot
 BOARD_AVB_ENABLE := true
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
+# Disable AVB verification and dm-verity.
 #
-# ⚠️ There is deliberately NO `BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3` here,
-# and the reasoning matters because earlier revisions of this file had one and
-# described it as a permanent decision. The disable belongs on the *flash*, not in
-# the *image*. Read this before adding it back.
+# HASHTREE_DISABLED (1) | VERIFICATION_DISABLED (2) = 3.
 #
-# What --flags 3 (HASHTREE_DISABLED | VERIFICATION_DISABLED) would actually do:
-# fs_avb.cpp:255-259 sets kVerificationDisabled, and SetUpAvbHashtree at :554-558
-# treats kVerificationDisabled and kHashtreeDisabled identically and returns
-# kDisabled. That is not "the bootloader skips a check at boot" — it means
-# /system /vendor /product /system_ext /odm /vendor_dlkm /system_dlkm have no
-# dm-verity at runtime at all. And because vbmeta and vbmeta_system are both in
-# AB_OTA_PARTITIONS, every OTA built from this tree would re-apply that to whoever
-# installs it. An official device may not ship OTAs that turn off verified boot
-# for its users.
+# The flags are embedded into both generated vbmeta images:
+# the top-level vbmeta.img and the chained vbmeta_system.img.
+# This disables AVB verification and dm-verity for partitions covered
+# by both AVB metadata images.
 #
-# `--flags 2` is not a middle ground either: :255 tests verification_disabled
-# first and lands on the same kDisabled branch. flags 0 or nothing.
+# This is intentional for malbec: users can install modifications to
+# verified partitions, including separately installed GApps, without
+# manually patching vbmeta after every ROM installation.
 #
-# Why flags 0 is safe on an unlocked device: fs_avb.cpp:280-290 IsAvbPermissive()
-# returns true whenever the bootloader is unlocked (unless
-# /metadata/gsi/dsu/avb_enforce exists, which it does not here), so
-# allow_verification_error is set and a verification failure degrades to
-# androidboot.veritymode=eio instead of refusing to boot.
-# external/avb/README.md:768-786 says the same thing normatively.
+# The setting is included in ROM OTA updates because vbmeta is part
+# of the OTA payload.
 #
-# ⚠️ This used to add "the stock ROM on this very unit demonstrates it:
-# ro.boot.veritymode=eio". It does not, and the dump in this repo says so:
-#
-#     work/device_dump/stock/props/getprop.txt
-#       [ro.boot.verifiedbootstate]: [orange]      <- unlocked, as claimed
-#       [ro.boot.veritymode]:        [enforcing]   <- NOT eio
-#       [ro.boot.veritymode.managed]:[yes]
-#
-# Which is the correct outcome and a better demonstration than the one that was
-# claimed: unlocked does NOT mean verity is off, it means a verity FAILURE is
-# survivable. Stock's hashtrees match its partitions, so nothing fails and the
-# mode stays enforcing. The dm-verity half of the old sentence is right — the
-# device has live *-verity targets (proc/mounts.txt).
-#
-# The real hazard people hit — sitting on the boot logo forever — comes from a
-# MISMATCHED image set (a patched boot, a GSI, or a partial flash against a stale
-# vbmeta): boot proceeds, but dm-verity is built from a hashtree that does not
-# describe the bytes on the partition, so every mismatched read returns EIO.
-# Two things guard against that here:
-#   1. work/scripts/43-avb-consistency.py --deep proves the descriptors match the
-#      images before anything is flashed.
-#   2. work/scripts/42-flash.sh writes the top-level vbmeta with
-#      `fastboot --disable-verity --disable-verification flash vbmeta_a`.
-#      fastboot.cpp:2487 passes is_vbmeta_partition("vbmeta_a") (true per
-#      :1128-1132) as apply_vbmeta, so :1241 calls rewrite_vbmeta_buffer, which ORs
-#      bits 0/1 into the flags field at offset 123 of the buffer being written.
-#      The device therefore behaves exactly as if flags 3 had been built in, while
-#      this image and every OTA generated from it stay correct. vbmeta_system does
-#      not need the same treatment: avb_slot_verify.c:977-991 short-circuits before
-#      it ever walks the chain descriptor.
-# Flashing vbmeta without those switches is how we later prove verity really works.
-#
-# SHA256_RSA4096 rather than RSA2048: stock signs vbmeta, vbmeta_system, boot and
-# recovery with RSA4096 (avbtool info_image on each Factory/image file), and
-# RSA4096 is also what AOSP falls back to when no key is given. The 2048-bit test
-# key was a silent downgrade with no stated reason.
+# WARNING: This reduces Verified Boot integrity guarantees.
 BOARD_AVB_ALGORITHM := SHA256_RSA4096
 BOARD_AVB_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
 # No BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT. It only redirects the
@@ -998,15 +954,19 @@ BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
 # the top-level image. Listing it here moves its descriptor into the chained
 # image (Makefile:4973-4984 excludes chained members from vbmeta.img), which
 # disagrees with both stock and our own fstab.
+# Apply the same AVB flags to the chained vbmeta_system image.
+# This matches Hirero's malbec Android 17 device tree.
+BOARD_AVB_MAKE_VBMETA_SYSTEM_IMAGE_ARGS += --flags 3
 BOARD_AVB_VBMETA_SYSTEM := pvmfw system system_ext product
 BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA4096
-# Same one-way-door reasoning as BOARD_AVB_RECOVERY_ROLLBACK_INDEX above. This was
-# 0 with a comment claiming it was inert "because the top-level vbmeta carries
-# flags=3" — that justification is gone now that the image is built with verity on,
-# so match stock instead: `avbtool info_image --image Factory/image/vbmeta_system.img`
-# -> Rollback Index 1777939200. Equal to stock is the only value that traps neither
-# direction if this device is ever relocked.
+# Keep the rollback index matching stock (1777939200) to avoid permanently
+# advancing the rollback index beyond the factory value if AVB is ever re-enabled
+# and the bootloader is relocked.
+#
+# AVB flags=3 disable verification and hashtree processing, but retaining
+# stock-matching rollback metadata avoids introducing an unnecessary
+# incompatibility with the factory firmware.
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := 1777939200
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 2
 
