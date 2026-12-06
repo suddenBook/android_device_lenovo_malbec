@@ -69,9 +69,9 @@ malbec/
 
 | repo | path in tree |
 |---|---|
-| [`android_device_lenovo_malbec`](https://github.com/tank0412/android_device_lenovo_malbec) | `device/lenovo/malbec` |
-| [`android_device_lenovo_malbec-kernel`](https://github.com/tank0412/android_device_lenovo_malbec-kernel) | `device/lenovo/malbec-kernel` |
-| [`proprietary_vendor_lenovo_malbec`](https://github.com/tank0412/proprietary_vendor_lenovo_malbec) | `vendor/lenovo/malbec` |
+| [`android_device_lenovo_malbec`](https://github.com/malbec-dev/android_device_lenovo_malbec) | `device/lenovo/malbec` |
+| [`android_device_lenovo_malbec-kernel`](https://github.com/malbec-dev/android_device_lenovo_malbec-kernel) | `device/lenovo/malbec-kernel` |
+| [`proprietary_vendor_lenovo_malbec`](https://github.com/malbec-dev/proprietary_vendor_lenovo_malbec) | `vendor/lenovo/malbec` |
 
 The table links to upstream device-tree and related repositories. The active
 `malbec.xml` manifest pins the device, kernel and vendor projects to
@@ -112,7 +112,7 @@ repo sync
 the current port's local-manifest workflow.
 
 The active `malbec.xml` fetches the device, kernel and proprietary vendor
-repositories from `tank0412` at revision `crDroid-17.0`. It does not fetch
+repositories from `malbec-dev` at revision `crDroid-17.0`. It does not fetch
 Google Apps. `lineage.dependencies` still contains an obsolete
 `MindTheGapps/vendor_gapps` entry; it is not used by the local-manifest
 workflow.
@@ -211,7 +211,7 @@ every LineageOS feature flag falls back to its default. The authority is
 The device ships an unmodified Google GKI kernel; all hardware support arrives as
 loadable modules, so nothing is built from kernel source. The prebuilt kernel
 image, the stock `dtbo` and the three module sets live in
-[`android_device_lenovo_malbec-kernel`](https://github.com/tank0412/android_device_lenovo_malbec-kernel).
+[`android_device_lenovo_malbec-kernel`](https://github.com/malbec-dev/android_device_lenovo_malbec-kernel).
 
 Every partition in `AB_OTA_PARTITIONS` is rebuilt, `vendor`, `vendor_dlkm` and
 `odm` included — they are reassembled from extracted blobs rather than reused as

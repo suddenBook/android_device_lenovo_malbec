@@ -8,21 +8,21 @@
          cinnamonbun = Android 17 (LineageOS 24)     correct for crDroid 13
 -->
 <manifest>
-    <remote name="tank0412" fetch="https://github.com/tank0412" />
+    <remote name="malbec-dev" fetch="https://github.com/malbec-dev" />
 
     <project path="device/lenovo/malbec"
              name="android_device_lenovo_malbec"
-             remote="tank0412"
+             remote="malbec-dev"
              revision="crDroid-17.0" />
 
     <project path="device/lenovo/malbec-kernel"
              name="android_device_lenovo_malbec-kernel"
-             remote="tank0412"
+             remote="malbec-dev"
              revision="crDroid-17.0" />
 
     <project path="vendor/lenovo/malbec"
              name="proprietary_vendor_lenovo_malbec"
-             remote="tank0412"
+             remote="malbec-dev"
              revision="crDroid-17.0" />
 
 </manifest>
