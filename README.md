@@ -37,19 +37,6 @@ DTB 19 (`TunaP`, msm-id 694) matches this device — reading the first DTB in th
 bundle and stopping there is how an earlier revision of these notes ended up
 claiming the SoC was "Kera".
 
-## Regional vendor_boot exports
-
-After `m otapackage`, export matching ROW and PRC boot images:
-
-```sh
-python3 device/lenovo/malbec/tools/export-regional-vendor-boot.py --product-out "\$ANDROID_PRODUCT_OUT"
-```
-
-The output contains `vendor_boot_TB390FU.img` (ROW), `vendor_boot_TB376FC.img`
-(PRC), matching `vbmeta_TB390FU.img` / `vbmeta_TB376FC.img`, and checksums.
-The PRC export changes the three Tuna `region,country` fields and updates AVB
-with the configured signing identity. The ordinary OTA remains ROW; these
-separate images do not turn it into a PRC OTA. Regional boot testing is required.
 ## Device tree layout
 
 ```
