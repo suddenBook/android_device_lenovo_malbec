@@ -1,0 +1,14 @@
+[
+  {
+    "repository": "malbec-dev/android_device_lenovo_malbec-kernel",
+    "target_path": "device/lenovo/malbec-kernel"
+  },
+  {
+    "repository": "malbec-dev/android_device_lenovo_malbecc",
+    "target_path": "device/lenovo/malbecc"
+  },
+  {
+    "repository": "malbec-dev/proprietary_vendor_lenovo_malbec",
+    "target_path": "vendor/lenovo/malbec"
+  }
+]
