@@ -121,22 +121,9 @@ def main():
     parser.add_argument('--target-files', type=Path)
     args = parser.parse_args()
     source = Path(__file__).resolve().parents[4]
-    product_out = args.product_out.resolve()
-
-    if args.target_files:
-        target = args.target_files.resolve()
-        images = target / 'IMAGES'
-        misc_info = target / 'META/misc_info.txt'
-    else:
-        images = product_out
-        misc_info = product_out / 'misc_info.txt'
-
-    require(images.is_dir(), 'Image directory does not exist: ' + str(images))
-    require((images / 'vendor_boot.img').is_file(), 'Missing vendor_boot.img: ' + str(images))
-    require((images / 'vbmeta.img').is_file(), 'Missing vbmeta.img: ' + str(images))
-    require(misc_info.is_file(), 'Missing misc_info.txt: ' + str(misc_info))
-
-    info = dict(line.split('=', 1) for line in misc_info.read_text().splitlines()
+    target = args.target_files or args.product_out / 'obj/PACKAGING/target_files_intermediates/aospa_malbec-target_files'
+    images = target / 'IMAGES'
+    info = dict(line.split('=', 1) for line in (target / 'META/misc_info.txt').read_text().splitlines()
                 if '=' in line)
     spec = importlib.util.spec_from_file_location('avbtool', source / 'external/avb/avbtool.py')
     module = importlib.util.module_from_spec(spec)
@@ -202,7 +189,7 @@ def main():
     outputs = {'vendor_boot.img': original, 'vendor_boot_TB390FU.img': original,
                'vendor_boot_TB376FC.img': regional, 'vbmeta_TB390FU.img': root_original,
                'vbmeta_TB376FC.img': signed}
-    with tempfile.TemporaryDirectory(prefix='.malbec-regional-', dir=product_out) as temporary:
+    with tempfile.TemporaryDirectory(prefix='.malbec-regional-', dir=args.product_out) as temporary:
         staging = Path(temporary)
         for name, data in outputs.items():
             (staging / name).write_bytes(data)
@@ -233,11 +220,11 @@ def main():
         for name, data in outputs.items():
             (staging / (name + '.sha256')).write_text(sha(data) + '  ' + name + '\n')
         manifest = 'regional-vendor-boot.json'
-        (product_out / manifest).unlink(missing_ok=True)
+        (args.product_out / manifest).unlink(missing_ok=True)
         for path in staging.iterdir():
             if path.name != manifest:
-                os.replace(path, product_out / path.name)
-        os.replace(staging / manifest, product_out / manifest)
+                os.replace(path, args.product_out / path.name)
+        os.replace(staging / manifest, args.product_out / manifest)
     print('Exported TB390FU/ROW and TB376FC/PRC vendor_boot with matching AVB metadata.')
 
 
